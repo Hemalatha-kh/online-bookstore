@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>User Dashboard</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+.header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+    text-align: center;
+    position: relative;
+}
+
+.logout-btn {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    background: red;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.profile {
+    background: white;
+    padding: 20px;
+    margin: 20px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.profile img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+}
+
+.container {
+    padding: 20px;
+}
+
+.book-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.book-card {
+    width: 220px;
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+button {
+    cursor: pointer;
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 5px;
+}
+
+.add-btn { background: green; color: white; }
+.order-btn { background: blue; color: white; }
+
+.order-card {
+    background: white;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>📚 User Dashboard</h2>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<!-- PROFILE -->
+<div class="profile">
+    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+    <div>
+        <h3 id="userEmail">User</h3>
+        <p>Welcome to your dashboard</p>
+    </div>
+</div>
+
+<!-- BOOKS -->
+<div class="container">
+    <h2>Available Books</h2>
+    <div id="booksContainer" class="book-grid"></div>
+</div>
+
+<!-- ORDERS -->
+<div class="container">
+    <h2>Your Orders</h2>
+    <div id="ordersContainer"></div>
+</div>
+
+<script>
+
+let currentUser = sessionStorage.getItem("currentUser");
+
+// LOGIN CHECK
+window.onload = function () {
+
+    if (!currentUser) {
+        alert("Please login first");
+        window.location.href = "login.html";
+        return;
+    }
+
+    document.getElementById("userEmail").innerText = currentUser;
+
+    loadBooks();
+    loadOrders();
+};
+
+function logout() {
+    sessionStorage.clear();
+    window.location.href = "login.html";
+}
+
+// LOAD BOOKS
+function loadBooks() {
+
+    let books = JSON.parse(localStorage.getItem("books")) || [];
+    let container = document.getElementById("booksContainer");
+
+    container.innerHTML = "";
+
+    books.forEach((book, index) => {
+
+        container.innerHTML += `
+        <div class="book-card">
+            <h3>${book.title}</h3>
+            <p><b>Author:</b> ${book.author}</p>
+            <p><b>Price:</b> ₹${book.price}</p>
+
+            <button class="add-btn" onclick="addToCart(${index})">Add To Cart</button>
+            <button class="order-btn" onclick="placeOrder(${index})">Order Now</button>
+        </div>`;
+    });
+}
+
+// ADD TO CART (optional user-specific)
+function addToCart(index) {
+
+    let books = JSON.parse(localStorage.getItem("books")) || [];
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    cart.push({
+        user: currentUser,
+        book: books[index]
+    });
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+
+    alert("Added to Cart");
+}
+
+// PLACE ORDER (IMPORTANT FIX)
+function placeOrder(index) {
+
+    let books = JSON.parse(localStorage.getItem("books")) || [];
+
+    let order = {
+        user: currentUser,   // ✅ KEY FIX
+        book: books[index],
+        date: new Date().toLocaleString(),
+        status: "Successful"
+    };
+
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    orders.push(order);
+
+    localStorage.setItem("orders", JSON.stringify(orders));
+
+    alert("Order Successful");
+
+    loadOrders();
+}
+
+// LOAD ORDERS (FILTERED PER USER)
+function loadOrders() {
+
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    let container = document.getElementById("ordersContainer");
+
+    container.innerHTML = "";
+
+    // ✅ FILTER ONLY CURRENT USER ORDERS
+    let userOrders = orders.filter(o => o.user === currentUser);
+
+    if (userOrders.length === 0) {
+        container.innerHTML = "<h3>No orders yet</h3>";
+        return;
+    }
+
+    userOrders.forEach(order => {
+
+        container.innerHTML += `
+        <div class="order-card">
+            <h3>${order.book.title}</h3>
+            <p><b>Author:</b> ${order.book.author}</p>
+            <p><b>Price:</b> ₹${order.book.price}</p>
+            <p><b>Date:</b> ${order.date}</p>
+            <p><b>Status:</b> ${order.status}</p>
+        </div>`;
+    });
+}
+
+</script>
+
+</body>
+</html>

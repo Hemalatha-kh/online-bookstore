@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+
+```
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        margin:20px;
+        background:#f4f4f4;
+    }
+
+    .container{
+        background:white;
+        padding:20px;
+        border-radius:10px;
+        box-shadow:0 0 10px rgba(0,0,0,0.1);
+        margin-bottom:20px;
+    }
+
+    h1,h2{
+        color:#333;
+    }
+
+    input{
+        width:250px;
+        padding:10px;
+        margin:5px;
+    }
+
+    button{
+        padding:10px 20px;
+        cursor:pointer;
+        border:none;
+        border-radius:5px;
+    }
+
+    .primary-btn{
+        background:#007bff;
+        color:white;
+    }
+
+    .delete-btn{
+        background:red;
+        color:white;
+    }
+
+    .logout-btn{
+        background:#dc3545;
+        color:white;
+        float:right;
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        margin-top:20px;
+        background:white;
+    }
+
+    th,td{
+        border:1px solid #ddd;
+        padding:10px;
+        text-align:left;
+    }
+
+    th{
+        background:#007bff;
+        color:white;
+    }
+
+    #dashboard{
+        display:none;
+    }
+
+    #authBox{
+        max-width:500px;
+        margin:auto;
+        margin-top:50px;
+        text-align:center;
+    }
+
+    hr{
+        margin:20px 0;
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+<div id="authBox" class="container">
+
+```
+<h1>Admin Portal</h1>
+
+<h2>Create Admin</h2>
+
+<input type="text"
+       id="newUsername"
+       placeholder="Username"><br>
+
+<input type="password"
+       id="newPassword"
+       placeholder="Password"><br>
+
+<button class="primary-btn"
+        onclick="createAdmin()">
+    Create Admin
+</button>
+
+<hr>
+
+<h2>Admin Login</h2>
+
+<input type="text"
+       id="username"
+       placeholder="Username"><br>
+
+<input type="password"
+       id="password"
+       placeholder="Password"><br>
+
+<button class="primary-btn"
+        onclick="login()">
+    Login
+</button>
+```
+
+</div>
+
+<div id="dashboard" class="container">
+
+```
+<button class="logout-btn"
+        onclick="logout()">
+    Logout
+</button>
+
+<h1>Admin Dashboard</h1>
+
+<h2>Add Book</h2>
+
+<input type="text"
+       id="title"
+       placeholder="Book Title">
+
+<input type="text"
+       id="author"
+       placeholder="Author">
+
+<input type="number"
+       id="price"
+       placeholder="Price">
+
+<button class="primary-btn"
+        onclick="addBook()">
+    Add Book
+</button>
+
+<h2>Book List</h2>
+
+<table id="bookTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Price</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody></tbody>
+</table>
+```
+
+</div>
+
+<script>
+
+// Admin Storage
+let admins =
+JSON.parse(localStorage.getItem("admins")) || [];
+
+// Page Load
+window.onload = function()
+{
+    if(sessionStorage.getItem("adminLoggedIn"))
+    {
+        showDashboard();
+    }
+};
+
+// Create Admin
+function createAdmin()
+{
+    const username =
+        document.getElementById("newUsername").value.trim();
+
+    const password =
+        document.getElementById("newPassword").value.trim();
+
+    if(username === "" || password === "")
+    {
+        alert("Enter Username and Password");
+        return;
+    }
+
+    const exists =
+        admins.find(a => a.username === username);
+
+    if(exists)
+    {
+        alert("Admin already exists");
+        return;
+    }
+
+    admins.push({
+        username: username,
+        password: password
+    });
+
+    localStorage.setItem(
+        "admins",
+        JSON.stringify(admins)
+    );
+
+    alert("Admin Created Successfully");
+
+    document.getElementById("newUsername").value = "";
+    document.getElementById("newPassword").value = "";
+}
+
+// Login
+function login()
+{
+    const username =
+        document.getElementById("username").value.trim();
+
+    const password =
+        document.getElementById("password").value.trim();
+
+    const admin =
+        admins.find(a =>
+            a.username === username &&
+            a.password === password
+        );
+
+    if(admin)
+    {
+        sessionStorage.setItem(
+            "adminLoggedIn",
+            "true"
+        );
+
+        showDashboard();
+    }
+    else
+    {
+        alert("Invalid Username or Password");
+    }
+}
+
+// Logout
+function logout()
+{
+    sessionStorage.removeItem("adminLoggedIn");
+    location.reload();
+}
+
+// Show Dashboard
+function showDashboard()
+{
+    document.getElementById("authBox").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+
+    loadBooks();
+}
+
+// Load Books
+function loadBooks()
+{
+    let books =
+    JSON.parse(localStorage.getItem("books")) || [];
+
+    const tbody =
+    document.querySelector("#bookTable tbody");
+
+    tbody.innerHTML = "";
+
+    books.forEach((book,index) =>
+    {
+        tbody.innerHTML += `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${book.title}</td>
+            <td>${book.author}</td>
+            <td>${book.price}</td>
+            <td>
+                <button class="delete-btn"
+                        onclick="deleteBook(${index})">
+                    Delete
+                </button>
+            </td>
+        </tr>`;
+    });
+}
+
+// Add Book
+function addBook()
+{
+    const title =
+        document.getElementById("title").value.trim();
+
+    const author =
+        document.getElementById("author").value.trim();
+
+    const price =
+        document.getElementById("price").value.trim();
+
+    if(title === "" || author === "" || price === "")
+    {
+        alert("Please fill all fields");
+        return;
+    }
+
+    let books =
+    JSON.parse(localStorage.getItem("books")) || [];
+
+    books.push({
+        title:title,
+        author:author,
+        price:price
+    });
+
+    localStorage.setItem(
+        "books",
+        JSON.stringify(books)
+    );
+
+    alert("Book Added Successfully");
+
+    document.getElementById("title").value = "";
+    document.getElementById("author").value = "";
+    document.getElementById("price").value = "";
+
+    loadBooks();
+}
+
+// Delete Book
+function deleteBook(index)
+{
+    if(!confirm("Delete this book?"))
+        return;
+
+    let books =
+    JSON.parse(localStorage.getItem("books")) || [];
+
+    books.splice(index,1);
+
+    localStorage.setItem(
+        "books",
+        JSON.stringify(books)
+    );
+
+    loadBooks();
+}
+
+</script>
+
+</body>
+</html>
